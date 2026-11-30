@@ -11,6 +11,11 @@
     <artifactId>gestion-commandes-cqrs</artifactId>
     <version>0.1.0-SNAPSHOT</version>
     <packaging>pom</packaging>
+    <modules>
+        <module>customer-contracts</module>
+        <module>customer-command</module>
+        <module>customer-query</module>
+    </modules>
     <properties>
         <java.version>17</java.version>
         <axon.version>4.11.3</axon.version>

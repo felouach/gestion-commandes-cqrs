@@ -1,0 +1,20 @@
+server:
+  port: 8082
+spring:
+  application:
+    name: customer-query
+  datasource:
+    url: ${CUSTOMER_DB_URL:jdbc:mysql://localhost:3306/customers}
+    username: ${CUSTOMER_DB_USER:customers}
+    password: ${CUSTOMER_DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: update
+axon:
+  axonserver:
+    servers: ${AXON_SERVERS:localhost:8124}
+  serializer:
+    general: jackson
+    events: jackson
+    messages: jackson
