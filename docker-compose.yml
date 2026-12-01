@@ -1,0 +1,161 @@
+name: gestion-commandes
+x-app: &app
+  image: eclipse-temurin:17-jre
+  restart: on-failure
+  command: ["/bin/sh", "-c", "cp /artifacts/*-SNAPSHOT.jar /tmp/service.jar && exec java -Xms32m -Xmx256m -XX:ActiveProcessorCount=2 -jar /tmp/service.jar"]
+x-business-env: &business-env
+  AXON_SERVERS: axon:8124
+  CONFIG_SERVER_URL: http://config:8888
+  EUREKA_URL: http://discovery:8761/eureka/
+services:
+  axon:
+    image: docker.axoniq.io/axoniq/axonserver:2024.2.4-jdk-17
+    environment:
+      AXONIQ_AXONSERVER_STANDALONE: "true"
+      AXONIQ_AXONSERVER_HOSTNAME: axon
+    volumes:
+      - axon-data:/axonserver/data
+      - axon-events:/axonserver/events
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?required}
+      CUSTOMER_DB_PASSWORD: ${CUSTOMER_DB_PASSWORD:?required}
+      INVENTORY_DB_PASSWORD: ${INVENTORY_DB_PASSWORD:?required}
+      ORDER_DB_PASSWORD: ${ORDER_DB_PASSWORD:?required}
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./deploy/mysql/01-databases.sh:/docker-entrypoint-initdb.d/01-databases.sh:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "--protocol=tcp", "--silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  discovery:
+    <<: *app
+    volumes:
+      - ./discovery/target:/artifacts:ro
+  config:
+    <<: *app
+    environment:
+      CONFIG_REPOSITORY: file:/config-repository
+    volumes:
+      - ./config/target:/artifacts:ro
+      - ./config-repository:/config-repository:ro
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8888"]
+      start_period: 90s
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  gateway:
+    <<: *app
+    volumes:
+      - ./gateway/target:/artifacts:ro
+    environment:
+      CONFIG_SERVER_URL: http://config:8888
+      EUREKA_URL: http://discovery:8761/eureka/
+    ports:
+      - "127.0.0.1:8080:8080"
+    depends_on:
+      config:
+        condition: service_healthy
+      discovery:
+        condition: service_started
+  customer-command:
+    <<: *app
+    volumes:
+      - ./customer-command/target:/artifacts:ro
+    environment:
+      <<: *business-env
+    depends_on:
+      config:
+        condition: service_healthy
+      discovery:
+        condition: service_started
+      axon:
+        condition: service_started
+  customer-query:
+    <<: *app
+    volumes:
+      - ./customer-query/target:/artifacts:ro
+    environment:
+      <<: *business-env
+      CUSTOMER_DB_URL: jdbc:mysql://mysql:3306/customers
+      CUSTOMER_DB_PASSWORD: ${CUSTOMER_DB_PASSWORD:?required}
+    depends_on:
+      config:
+        condition: service_healthy
+      discovery:
+        condition: service_started
+      axon:
+        condition: service_started
+      mysql:
+        condition: service_healthy
+  inventory-command:
+    <<: *app
+    volumes:
+      - ./inventory-command/target:/artifacts:ro
+    environment:
+      <<: *business-env
+      INVENTORY_QUERY_URL: http://inventory-query:8084
+    depends_on:
+      config:
+        condition: service_healthy
+      discovery:
+        condition: service_started
+      axon:
+        condition: service_started
+  inventory-query:
+    <<: *app
+    volumes:
+      - ./inventory-query/target:/artifacts:ro
+    environment:
+      <<: *business-env
+      INVENTORY_DB_URL: jdbc:mysql://mysql:3306/inventory
+      INVENTORY_DB_PASSWORD: ${INVENTORY_DB_PASSWORD:?required}
+    depends_on:
+      config:
+        condition: service_healthy
+      discovery:
+        condition: service_started
+      axon:
+        condition: service_started
+      mysql:
+        condition: service_healthy
+  order-command:
+    <<: *app
+    volumes:
+      - ./order-command/target:/artifacts:ro
+    environment:
+      <<: *business-env
+      INVENTORY_QUERY_URL: http://inventory-query:8084
+      CUSTOMER_QUERY_URL: http://customer-query:8082
+    depends_on:
+      config:
+        condition: service_healthy
+      discovery:
+        condition: service_started
+      axon:
+        condition: service_started
+  order-query:
+    <<: *app
+    volumes:
+      - ./order-query/target:/artifacts:ro
+    environment:
+      <<: *business-env
+      ORDER_DB_URL: jdbc:mysql://mysql:3306/orders
+      ORDER_DB_PASSWORD: ${ORDER_DB_PASSWORD:?required}
+    depends_on:
+      config:
+        condition: service_healthy
+      discovery:
+        condition: service_started
+      axon:
+        condition: service_started
+      mysql:
+        condition: service_healthy
+volumes:
+  mysql-data:
+  axon-data:
+  axon-events:

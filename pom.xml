@@ -21,6 +21,9 @@
         <module>order-contracts</module>
         <module>order-command</module>
         <module>order-query</module>
+        <module>discovery</module>
+        <module>config</module>
+        <module>gateway</module>
     </modules>
     <properties>
         <java.version>17</java.version>
