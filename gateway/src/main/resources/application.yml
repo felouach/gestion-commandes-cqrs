@@ -5,6 +5,13 @@ spring:
     name: gateway
   config:
     import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${OIDC_ISSUER_URI:http://localhost:8089/realms/commandes}
+          jwk-set-uri: ${OIDC_JWK_SET_URI:http://localhost:8089/realms/commandes/protocol/openid-connect/certs}
+          audiences: commandes-api
   cloud:
     gateway:
       routes:

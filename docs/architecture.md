@@ -24,6 +24,16 @@ Une réponse à une requête d’écriture confirme que l’événement a été 
 
 Le montant d’une commande est calculé sur ses lignes avec le prix unitaire enregistré à la création. La remise est un pourcentage compris entre 0 et 100. Les statistiques comptent les créations de commandes par fenêtre fixe de cinq secondes, d’après la date de l’événement.
 
+## Applications déployées
+
+| Application métier | Écriture | Consultation | Projection MySQL |
+| --- | --- | --- | --- |
+| Clients | `customer-command` (8081) | `customer-query` (8082) | `customers` |
+| Catalogue | `inventory-command` (8083) | `inventory-query` (8084) | `inventory` |
+| Commandes | `order-command` (8085) | `order-query` (8086) | `orders` |
+
+Avant d’enregistrer un produit, le service de commande du catalogue vérifie la catégorie dans son modèle de lecture. Lors de la création d’une commande, le service de commande consulte les modèles de lecture des clients et du catalogue pour valider les références, l’état du produit et les quantités demandées.
+
 ## Modèle métier
 
 ```mermaid
@@ -59,6 +69,22 @@ classDiagram
         int quantite
         BigDecimal prixUnitaire
         BigDecimal remise
+    }
+    class EtatProduit {
+        <<enumeration>>
+        AVAILABLE
+        OUT_OF_STOCK
+        IN_PRODUCTION
+        DISCONTINUED
+    }
+    class StatutCommande {
+        <<enumeration>>
+        CREATED
+        ACTIVATED
+        ABANDONED
+        PREPARING
+        SHIPPED
+        DELIVERED
     }
     Categorie "1" <-- "*" Produit
     Client "1" <-- "*" Commande
