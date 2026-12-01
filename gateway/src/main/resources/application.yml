@@ -38,3 +38,8 @@ spring:
           predicates:
             - Path=/api/orders/**
             - Method=GET
+        - id: analytics
+          uri: lb://analytics
+          predicates:
+            - Path=/api/analytics/**
+            - Method=GET

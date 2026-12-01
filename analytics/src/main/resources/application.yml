@@ -1,0 +1,35 @@
+server:
+  port: 8087
+spring:
+  application:
+    name: analytics
+  config:
+    import: optional:configserver:${CONFIG_SERVER_URL:http://localhost:8888}
+  kafka:
+    bootstrap-servers: ${KAFKA_SERVERS:localhost:9092}
+    admin:
+      fail-fast: true
+    producer:
+      acks: all
+    streams:
+      application-id: order-analytics
+      properties:
+        processing.guarantee: exactly_once_v2
+        state.dir: ${KAFKA_STATE_DIR:./target/kafka-streams}
+axon:
+  axonserver:
+    servers: ${AXON_SERVERS:localhost:8124}
+  serializer:
+    general: jackson
+    events: jackson
+    messages: jackson
+  eventhandling:
+    processors:
+      order-kafka:
+        mode: tracking
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
+  instance:
+    prefer-ip-address: true
