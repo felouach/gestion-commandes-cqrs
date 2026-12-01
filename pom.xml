@@ -15,6 +15,9 @@
         <module>customer-contracts</module>
         <module>customer-command</module>
         <module>customer-query</module>
+        <module>inventory-contracts</module>
+        <module>inventory-command</module>
+        <module>inventory-query</module>
     </modules>
     <properties>
         <java.version>17</java.version>
